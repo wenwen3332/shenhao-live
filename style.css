@@ -135,7 +135,7 @@ img{-webkit-user-drag:none}
 /* tap like / fly gift */
 .like{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:25;animation:likeFly 1s cubic-bezier(.15,.7,.3,1) forwards;filter:drop-shadow(0 2px 8px rgba(255,60,120,.55))}
 @keyframes likeFly{0%{transform:scale(.3) rotate(var(--r,0deg));opacity:0}18%{transform:scale(1.18) rotate(var(--r,0deg));opacity:1}100%{transform:translateY(-150px) scale(.75) rotate(var(--r,0deg));opacity:0}}
-.flyGift{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 64px);width:48px;height:48px;object-fit:contain;pointer-events:none;z-index:25;animation:gFly 1.9s cubic-bezier(.2,.7,.3,1) forwards;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.flyGift{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 64px);width:48px;height:48px;object-fit:contain;pointer-events:none;z-index:25;will-change:transform,opacity;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 @keyframes gFly{0%{transform:translate(0,0) scale(.4) rotate(-18deg);opacity:0}18%{opacity:1;transform:translate(calc(var(--x)*0.25),-70px) scale(1.25) rotate(12deg)}52%{opacity:1;transform:translate(calc(var(--x)*0.75),-195px) scale(1.05) rotate(-10deg)}100%{transform:translate(var(--x),-380px) scale(.68) rotate(16deg);opacity:0}}
 
 /* endScreen 下播畫面 */
@@ -180,16 +180,17 @@ img{-webkit-user-drag:none}
 .fxDawn{position:absolute;inset:0;background:radial-gradient(ellipse 90% 55% at 50% 100%,rgba(255,200,90,.75),rgba(255,120,80,.35) 45%,rgba(80,40,120,0) 75%)}
 .exGift{position:absolute;filter:drop-shadow(0 0 20px rgba(255,200,230,.6))}
 .fxEmo{border-radius:50%;background:radial-gradient(circle,rgba(255,215,120,.45),rgba(255,120,60,.15) 45%,transparent 68%);aspect-ratio:1}
-.fxTitle{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 108px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 20px 7px 8px;border-radius:32px;background:linear-gradient(100deg,rgba(88,28,0,.9),rgba(235,140,0,.92) 50%,rgba(88,28,0,.9));border:1.5px solid rgba(255,238,168,.95);box-shadow:0 8px 30px rgba(255,165,0,.55),inset 0 1px 0 rgba(255,255,255,.45);white-space:nowrap;z-index:4;overflow:hidden}
+.fxTitle{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 128px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 20px 7px 8px;border-radius:32px;background:linear-gradient(100deg,rgba(88,28,0,.9),rgba(235,140,0,.92) 50%,rgba(88,28,0,.9));border:1.5px solid rgba(255,238,168,.95);box-shadow:0 8px 30px rgba(255,165,0,.55),inset 0 1px 0 rgba(255,255,255,.45);white-space:nowrap;z-index:4;overflow:hidden}
 .fxTitle:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:shimmer 1.8s ease-in-out infinite}
 @keyframes shimmer{to{transform:translateX(140%)}}
 .fxTitle img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .fxTitle b{display:block;font-size:17px;color:#fff8d2;text-shadow:0 1px 3px rgba(90,30,0,.85);letter-spacing:.4px}
 .fxTitle small{font-size:11px;color:#fff;opacity:.95}
+.midAura{position:absolute;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,130,.55),rgba(255,75,140,.28) 48%,transparent 72%);pointer-events:none;filter:blur(6px)}
 .midGift{position:absolute;left:50%;top:42%;width:154px;height:154px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(255,205,110,.85));pointer-events:none}
 
 /* toast 頂部通知（避免與大禮物標題卡重疊） */
-#toasts{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:0;right:0;z-index:70;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#toasts{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:0;right:0;z-index:70;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
 .toast{background:rgba(16,16,26,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,226,122,.48);color:#ffefc0;padding:6px 14px;border-radius:18px;font-size:12px;font-weight:700;animation:tIn .28s cubic-bezier(.2,.9,.3,1),tOut .35s ease-in 2.65s forwards;max-width:88vw;text-align:center;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.38)}
 .toast.ach{background:linear-gradient(90deg,rgba(122,58,0,.94),rgba(208,116,0,.92));border-color:rgba(255,230,140,.7);color:#fff}
 .toast.pk{background:linear-gradient(90deg,rgba(130,0,34,.94),rgba(254,44,85,.94));border-color:rgba(255,210,220,.7);color:#fff}

@@ -12,7 +12,7 @@ const GIFTS=[
  ['heart','小心心',1],['ticket','人氣票',1],['rose','玫瑰',1],['beer','大啤酒',2],['pretty','你最好看',2],
  ['lolli','棒棒糖',9],['flower','鮮花',10],['duck','加油鴨',15],['loveu','愛你喲',52],
  ['glow','螢光棒',99],['pinch','捏捏小臉',99],['water','多喝熱水',126],['bixin','比心',199],['popper','禮花筒',199],
- ['bunny','比心兔兔',299],['trose','真愛玫瑰',366],['balloon','熱氣球',520,'balloon'],['marry','娶你回家',599,'marry'],['pearl','掌上明珠',888],
+ ['bunny','比心兔兔',299],['trose','真愛玫瑰',366,'trose'],['balloon','熱氣球',520,'balloon'],['marry','娶你回家',599,'marry'],['pearl','掌上明珠',888,'pearl'],
  ['car','跑車',1200,'car'],['lovers','浪漫戀人',1999,'lovers'],['heli','直升機',2999,'heli'],['jet','私人飛機',3000,'jet'],
  ['cruise','豪華郵輪',6000,'cruise'],['rocket','火箭',10000,'rocket'],['no1','直播1號',10001,'no1'],['airship','直播飛艇',20000,'airship'],
  ['carriage','浪漫馬車',28888,'carriage'],['castle','夢幻城堡',28888,'castle'],['carnival','嘉年華',30000,'carnival']
