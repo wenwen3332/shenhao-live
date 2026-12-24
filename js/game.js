@@ -33,7 +33,7 @@ function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext
 function tone(f,d=.12,type='sine',vol=.12,when=0,slide=0){if(!S.sfx)return;const a=ac();if(!a)return;const t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
 function noise(d=.6,vol=.15,when=0,hp=800,lp=0){if(!S.sfx)return;const a=ac();if(!a)return;const t=a.currentTime+when;const b=a.createBuffer(1,Math.floor(a.sampleRate*d),a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/c.length,1.5);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type=lp?'lowpass':'highpass';f.frequency.value=lp||hp;const g=a.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t)}
 const SFX=window.SFX={
- pop:(c=1)=>{const f=520*Math.pow(1.035,Math.min(c,40));tone(f,.08,'triangle',.11);tone(f*1.5,.06,'sine',.05,.03)},
+ pop:(c=1)=>{const sc=[523,587,659,784,880,1046,1175,1318];const f=sc[(c-1)%sc.length]*(c>8?1.12:1);tone(f,.09,'triangle',.1);tone(f*1.5,.07,'sine',.045,.025)},
  like:()=>tone(R(900,1300),.04,'sine',.04),
  mid:()=>{[660,880,1175].forEach((f,i)=>tone(f,.18,'triangle',.1,i*.06))},
  coin:()=>{tone(1318,.08,'square',.05);tone(1760,.25,'square',.05,.08)},
@@ -50,7 +50,7 @@ const SFX=window.SFX={
 /* ================= 語音：預錄神經語音（audio/，edge-tts 產生），缺檔時退回 Web Speech ================= */
 const TTS={ok:'speechSynthesis' in window,voices:[],cur:null,q:null,wd:0,fail:0};
 const AU=new Audio();AU.preload='auto';AU.setAttribute('playsinline','');let auOK=false;
-function auUnlock(){if(auOK||TTS.cur)return;auOK=true;try{AU.src='assets/silence.mp3';const p=AU.play();if(p)p.catch(()=>{auOK=false})}catch(e){auOK=false}}
+function auUnlock(){ac();if(auOK||TTS.cur)return;auOK=true;try{AU.src='assets/silence.mp3';const p=AU.play();if(p)p.catch(()=>{auOK=false})}catch(e){auOK=false}}
 document.addEventListener('pointerdown',auUnlock,true);
 function ttsStop(){try{AU.onended=AU.onerror=AU.onplaying=null;AU.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 function loadVoices(){if(!TTS.ok)return;TTS.voices=speechSynthesis.getVoices()||[]}
@@ -78,7 +78,7 @@ function speak(text,st,o={}){
 /* 語音來源：① 即時 TTS 伺服器（念得出暱稱）② 預錄音檔 audio/ ③ 瀏覽器語音
    伺服器網址：網址參數 ?tts=https://xxx（會記住，?tts=off 關閉）、或 window.TTS_BASE；非 github.io 時預設同站 /tts */
 const TTS_BASE=(()=>{try{const q=new URLSearchParams(location.search).get('tts');if(q!=null){if(q==='off'||q==='')localStorage.removeItem('shenhao_tts');else localStorage.setItem('shenhao_tts',q.replace(/\/+$/,'')+'/')}const v=localStorage.getItem('shenhao_tts');if(v)return v}catch(e){}
- if(window.TTS_BASE)return window.TTS_BASE.replace(/\/+$/,'')+'/';return /github\.io$/.test(location.hostname)||location.protocol==='file:'?null:''})();
+ if(window.TTS_BASE)return window.TTS_BASE.replace(/\/+$/,'')+'/';return (window.VM||/github\.io$/.test(location.hostname)||location.protocol==='file:')?null:''})();
 TTS.srvDown=0;
 function doSpeak(it){
  if(TTS.fail>=3){ssSpeak(it);return}
@@ -87,7 +87,7 @@ function doSpeak(it){
  if(TTS_BASE!==null&&Date.now()>TTS.srvDown)srcs.push(['srv',TTS_BASE+'tts?s='+encodeURIComponent(it.st.id)+'&e='+(it.ex?1:0)+'&t='+encodeURIComponent(t)]);
  if(k&&VOICE.has(it.st.id,k))srcs.push(['clip','audio/'+it.st.id+'/'+k+'.mp3']);
  if(!srcs.length){ssSpeak(it);return} // 沒有可用音源 → 退回瀏覽器語音
- TTS.cur=it;
+ ttsStop();clearTimeout(TTS.stall);TTS.cur=it;
  const end=()=>{if(TTS.cur!==it)return;clearTimeout(TTS.wd);TTS.cur=null;talk(false);hideCapSoon();const q=TTS.q;TTS.q=null;if(q)setTimeout(()=>doSpeak(q),120)};
  const play=i=>{const [kind,url]=srcs[i];const pr=(it.ex&&kind==='clip')?1.06:1;
   const fb=()=>{if(TTS.cur!==it)return;clearTimeout(TTS.wd);if(kind==='srv')TTS.srvDown=Date.now()+60000;if(i+1<srcs.length){play(i+1);return}TTS.fail++;TTS.cur=null;ssSpeak(it)};
@@ -171,7 +171,8 @@ function slideEl(st){const d=document.createElement('div');d.className='slide'+(
 function buildFeed(){feed.innerHTML='';slides=[-1,0,1].map(o=>{const st=STREAMERS[(S.cur+o+N)%N];const el=slideEl(st);el.dataset.o=o;if(o===0)el.classList.add('cur');feed.appendChild(el);return el});layoutFeed(0,false)}
 function layoutFeed(dy,anim){const H=innerHeight;slides.forEach(el=>{const o=+el.dataset.o;el.style.transition=anim?'transform .36s cubic-bezier(.2,.8,.3,1)':'none';el.style.transform=`translate3d(0,${o*H+dy}px,0)`});roomEl.style.transition=anim?'transform .36s cubic-bezier(.2,.8,.3,1),opacity .2s':'none';roomEl.style.transform=dy?`translate3d(0,${dy}px,0)`:''}
 let swiping=false;
-function go(dir){if(swiping)return;swiping=true;SFX.swipe();const H=innerHeight;layoutFeed(-dir*H,true);ttsStop();clearTimeout(TTS.wd);TTS.cur=null;TTS.q=null;talk(false);cap.classList.remove('show');
+function hideSwipeHint(){const h=$('#swipeHint');if(h)h.classList.add('hide')}
+function go(dir){if(swiping)return;swiping=true;hideSwipeHint();SFX.swipe();const H=innerHeight;layoutFeed(-dir*H,true);ttsStop();clearTimeout(TTS.wd);TTS.cur=null;TTS.q=null;talk(false);cap.classList.remove('show');
  setTimeout(()=>{S.cur=(S.cur+dir+N)%N;save();buildFeed();roomEl.style.opacity='0';requestAnimationFrame(()=>{roomEl.style.transition='opacity .25s';roomEl.style.opacity='1'});enterRoom();swiping=false},370)}
 function jumpTo(i){if(i===S.cur){closePanels();return}closePanels();ttsStop();TTS.cur=null;TTS.q=null;S.cur=i;save();buildFeed();roomEl.style.opacity='0';requestAnimationFrame(()=>{roomEl.style.transition='opacity .3s';roomEl.style.opacity='1'});enterRoom()}
 // 觸控/滑鼠拖曳
@@ -230,6 +231,7 @@ const fanBadge=id=>room(id).follow?`<span class="fb">${esc(SM[id].fan)}<i>${fanL
 const myAv=()=>S.role==='mystery'?'🎭':realLv()>=40?'👑':realLv()>=25?'💎':isF()?'💃':'😎';
 const MILES=[[520,'主播記住你了'],[5200,'專屬稱呼解鎖'],[13140,'主播看你的眼神不一樣了'],[52000,'成為主播的守護者'],[131400,'本命神豪'],[520000,'傳說級・唯一神豪'],[1314000,'天長地久・永恆守護']];
 function hud(){const st=cs(),r=cr(),s=r.sess;if(!s)return;
+ if(!$('#hostAv').getAttribute('src')){$('#hostAv').src=`assets/${st.id}_av.webp`;$('#hostName').innerHTML=esc(st.name)+'<span class="wave"><i></i><i></i><i></i></span>'}
  const rk=ranking(st.id),my=rk.findIndex(x=>x.me)+1;
  $('#hostLikes').textContent=fmt(s.likes)+'本場點讚';
  $('#followBtn').textContent=r.follow?'💗 '+fanLv(st.id):'關注';$('#followBtn').classList.toggle('on',r.follow);
@@ -244,7 +246,7 @@ function hud(){const st=cs(),r=cr(),s=r.sess;if(!s)return;
  updTimer();badge();
  if(s.me&&my<s.lastRank&&s.lastRank!==99){const passed=rk[my];if(passed&&!passed.me)toast(`🔥 你超越了「${passed.name}」，升至本場第 ${my} 名！`);if(my===1){setTimeout(()=>{line(st,'top1',{},{prio:3,ex:true});face('excited',2200)},500);unlock('top1')}}
  if(s.me)s.lastRank=my}
-function toast(t,cls='',onTap){const tb=$('#toasts');while(tb.children.length>=3)tb.firstChild.remove();const d=document.createElement('div');d.className='toast '+cls;if(typeof t==='string')d.textContent=t;else d.appendChild(t);if(onTap)d.onclick=onTap;tb.appendChild(d);setTimeout(()=>d.remove(),3100)}
+function toast(t,cls='',onTap){if(!cls.includes('dm')&&($('#thread').classList.contains('show')||$('#inbox').classList.contains('show')))return;const tb=$('#toasts');while(tb.children.length>=2)tb.firstChild.remove();const d=document.createElement('div');d.className='toast '+cls;if(typeof t==='string')d.textContent=t;else d.appendChild(t);if(onTap)d.onclick=onTap;tb.appendChild(d);setTimeout(()=>d.remove(),3000)}
 
 /* ================= 評論 / 進場 ================= */
 function comment(u,t,cls='',lv,fan){const d=document.createElement('div');d.className='cm '+cls;if(u){d.innerHTML=`${lvBadge(lv==null?Math.ceil(R(1,35)):lv)}${/\bme\b/.test(cls)?myBadges():''}${fan||''}<span class="u"></span><span class="t"></span>`;d.querySelector('.u').textContent=u+'：';d.querySelector('.t').textContent=t}else d.textContent=t;const box=$('#comments');box.appendChild(d);while(box.children.length>30)box.firstChild.remove()}
@@ -309,7 +311,7 @@ function npcCounter(){const id=cs().id,rk=ranking(id),my=rk.findIndex(x=>x.me);c
 /* ================= 點讚 ================= */
 let likeN=0;
 function tapLike(e){if(!started||!isLive(cs().id))return;const st=cs(),r=cr();const d=document.createElement('img');d.src='assets/i_heart.webp';d.className='like';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.style.setProperty('--r',R(-25,25)+'deg');$('#app').appendChild(d);setTimeout(()=>d.remove(),1000);
- if(Math.random()<.5)FX.small(G.heart,1);r.sess.likes++;S.likes++;likeN++;SFX.like();if(likeN%10===0){r.aff+=1}if(likeN%60===0){sysSay(st,SYS_T.like,{},{prio:1});face('happy',1000)}if(likeN%5===0)hud();checkAch();save()}
+ FX.tapBurst(e.clientX,e.clientY);if(Math.random()<.5)FX.small(G.heart,1);r.sess.likes++;S.likes++;likeN++;SFX.like();if(likeN%10===0){r.aff+=1}if(likeN%60===0){sysSay(st,SYS_T.like,{},{prio:1});face('happy',1000)}if(likeN%5===0)hud();checkAch();save()}
 
 /* ================= 禮物面板 ================= */
 const TABS=[['熱門',g=>!g.excl],['小禮物',g=>g.price<99],['精品',g=>g.price>=99&&g.price<1000],['豪華',g=>g.price>=1000&&g.price<10000],['至尊',g=>g.price>=10000&&!g.excl],['身份專屬',g=>g.excl]];
@@ -323,7 +325,7 @@ $('#pages').addEventListener('scroll',()=>{const p=$('#pages'),i=Math.round(p.sc
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=+b.dataset.i;renderSheet();$('#pages').scrollLeft=0});
 $('#pages').addEventListener('click',e=>{const c=e.target.closest('.g');if(!c)return;const g=G[c.dataset.id];if(e.target.closest('.send')||sel===g){if(send(g,cnt,false))closeAll();return}sel=g;SFX.like();document.querySelectorAll('.g.sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');renderCnt()});
 $('#cnts').addEventListener('click',e=>{const b=e.target.closest('.cnt');if(!b)return;cnt=+b.dataset.c;renderCnt()});
-function openSheet(id){ac();closeAll();$('#mask').classList.add('show');$('#'+id).classList.add('show');if(id==='giftSheet'){if(!sel)sel=G.heart;renderSheet();hud()}if(id==='moreSheet')renderMore()}
+function openSheet(id){ac();hideSwipeHint();closeAll();$('#mask').classList.add('show');$('#'+id).classList.add('show');if(id==='giftSheet'){if(!sel)sel=G.heart;renderSheet();hud()}if(id==='moreSheet')renderMore()}
 function closeAll(){$('#mask').classList.remove('show');document.querySelectorAll('.sheet.show').forEach(x=>x.classList.remove('show'));document.querySelectorAll('.modal.show').forEach(m=>{if(m.id!=='mWelcome')m.classList.remove('show')})}
 $('#giftBtn').addEventListener('click',()=>{if(!isLive(cs().id)){toast('主播已下播');return}openSheet('giftSheet')});
 $('#moreBtn').addEventListener('click',()=>openSheet('moreSheet'));
@@ -350,10 +352,11 @@ $('#closeBtn').addEventListener('click',()=>openPanel('lobby'));
 $('#say').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=e.target.value.trim();const st=cs();if(v&&isLive(st.id)){comment(myName(st.id),v,'me',myLv(),fanBadge(st.id));e.target.value='';setTimeout(()=>{const rep=dlgReply(st.id,v,true);say(st,rep,{prio:2});face('happy',1600)},900)}e.target.blur()});
 
 /* ================= 直播廣場 ================= */
-function openPanel(id){closeAll();$('#'+id).classList.add('show');if(id==='lobby')renderLobby();if(id==='inbox')renderInbox()}
-function closePanels(){document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show'));threadId=null}
+function resetScroll(){const a=$('#app');if(a)a.scrollLeft=0;document.documentElement.scrollLeft=0;document.body.scrollLeft=0}
+function openPanel(id){hideSwipeHint();closeAll();resetScroll();$('#'+id).classList.add('show');if(id==='lobby')renderLobby();if(id==='inbox')renderInbox()}
+function closePanels(){document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show'));threadId=null;resetScroll()}
 document.querySelectorAll('[data-pclose]').forEach(b=>b.addEventListener('click',closePanels));
-function renderLobby(){$('#lobbyGrid').innerHTML=STREAMERS.map((st,i)=>{const live=isLive(st.id),s=room(st.id).sess;return `<div class="lc ${live?'':'off'}" data-i="${i}"><img src="assets/${st.id}_idle.webp" alt=""><span class="st">${live?'直播中 · 剩 '+mmss(s.end-now()):'已下播 · '+cdText(s.offUntil-now())+'後開播'}</span>${live?`<span class="vw" style="left:auto">${fmt(s.viewBase+s.wave/40)}人</span>`:''}<div class="lb"><b>${esc(st.name)}${i===S.cur?' · 觀看中':''}</b><small>${esc(st.tag)} · ${esc(st.bio)}</small></div></div>`}).join('')}
+function renderLobby(){$('#lobbyGrid').innerHTML=STREAMERS.map((st,i)=>{const live=isLive(st.id),s=room(st.id).sess;return `<div class="lc ${live?'':'off'} ${i===S.cur?'cur':''}" data-i="${i}"><img src="assets/${st.id}_idle.webp" alt="" loading="lazy"><span class="st">${live?'● 直播中 · '+mmss(s.end-now()):'已下播 · '+cdText(s.offUntil-now())}</span>${live?`<span class="vw">${fmt(s.viewBase+s.wave/40)}人</span>`:''}<div class="lb"><b>${esc(st.name)}<span class="style-pill">${st.anime?'動漫':'真人'}</span></b><small>${i===S.cur?'正在觀看 · ':''}${esc(st.tag)} · ${esc(st.bio)}</small></div></div>`}).join('')}
 $('#lobbyGrid').addEventListener('click',e=>{const c=e.target.closest('.lc');if(c)jumpTo(+c.dataset.i)});
 
 /* ================= 私信 ================= */
@@ -373,7 +376,7 @@ $('#inboxList').addEventListener('click',e=>{const c=e.target.closest('.ib');if(
 $('#dmBtn').addEventListener('click',()=>openPanel('inbox'));
 function openThread(id){closeAll();window.DLGE&&DLGE.ensure(id);const st=SM[id];threadId=id;S.unread[id]=0;badge();$('#thAv').src=`assets/${id}_av.webp`;$('#thName').textContent=st.name;$('#thStatus').textContent=isLive(id)?'● 直播中':'已下播 · '+st.style;$('#thread').classList.add('show');
  $('#quick').innerHTML=QUICK.map(q=>`<button>${q}</button>`).join('');renderMsgs();save()}
-$('#threadBack').addEventListener('click',()=>{$('#thread').classList.remove('show');threadId=null;if($('#inbox').classList.contains('show'))renderInbox()});
+$('#threadBack').addEventListener('click',()=>{$('#thread').classList.remove('show');threadId=null;resetScroll();if($('#inbox').classList.contains('show'))renderInbox()});
 let typingEl=null;
 function renderMsgs(){const id=threadId;if(!id)return;const box=$('#msgs');let h='',lastTs=0;
  dm(id).forEach(m=>{if(m.ts-lastTs>5*60000)h+=`<div class="ts">${tstr(m.ts)}</div>`;lastTs=m.ts;
@@ -428,7 +431,7 @@ function renderRole(){const el=$('#roleBody');if(!el)return;const rl=realLv(),dl
  for(const k in ROLES){const r=ROLES[k],ok=rl>=r.lv,on=S.role===k;const d=on?S.spent-(S.roleStart[k]||0):0;const st=on?roleStage():0;const nxt=on&&ROLE_STEPS[st]?ROLE_STEPS[st]-d:0;
   h+=`<button class="rcard ${on?'on':''} ${ok?'':'locked'}" data-role="${k}" style="--rc:${r.color}">${icoB(r.icon,r.emo,'ricon')}<div><div class="rn">${r.name}${on?` · ${st}階`:''}</div><div class="rd">${r.desc}</div>${on?`<div class="rd">${nxt?`再消費 ${fmt(nxt)} 升 ${st+1} 階`:'已達 7 階'}</div>`:''}${k==='reborn'&&S.rebornBase!=null?`<div class="rd">重生後顯示 Lv${lvOf(S.spent-S.rebornBase)}（原等級 Lv${rl}）</div>`:''}</div><span class="rs">${!ok?`🔒 Lv${r.lv}`:on?'使用中':'切換'}</span></button>`}
  h+=`<div class="sec">尊貴身份（累積充值解鎖） · 已充值 ${fmt(S.recharged||0)}</div>`;
- NOBLES.forEach(n=>{const ok=(S.recharged||0)>=n.need;h+=`<div class="rcard ${ok?'on':'locked'}" style="--rc:${n.color}">${icoB(n.icon,n.emo,'ricon')}<div><div class="rn">${n.name}</div><div class="rd">累積充值 ${fmt(n.need)} 金幣 · 專屬徽章＋進場特效＋專屬禮物：${GIFTS.filter(g=>g.noble===n.id).map(g=>g.name).join('、')}</div></div><span class="rs">${ok?'已解鎖':'差 '+fmt(n.need-(S.recharged||0))}</span></div>`});
+ NOBLES.forEach(n=>{const ok=(S.recharged||0)>=n.need,pct=Math.min(100,((S.recharged||0)/n.need)*100);h+=`<div class="rcard ${ok?'on':'locked'}" style="--rc:${n.color}">${icoB(n.icon,n.emo,'ricon')}<div><div class="rn">${n.name}</div><div class="rd">累積充值 ${fmt(n.need)} 金幣 · 專屬徽章＋進場特效＋專屬禮物：${GIFTS.filter(g=>g.noble===n.id).map(g=>g.name).join('、')}</div>${!ok?`<div class="nprog"><i style="width:${pct}%"></i></div>`:''}</div><span class="rs">${ok?'已解鎖':'差 '+fmt(n.need-(S.recharged||0))}</span></div>`});
  h+=`<button class="btn sm" id="nobleTog">${S.nobleOn?'隱藏尊貴身份（關閉進場特效）':'顯示尊貴身份'}</button><button class="btn sm ghost" id="entPrev">預覽我的進場特效</button>`;
  el.innerHTML=h}
 document.addEventListener('click',e=>{const b=e.target.closest('#roleBody [data-role]');if(b){const k=b.dataset.role;if(k&&realLv()<ROLES[k].lv){toast(`財富等級達到 Lv${ROLES[k].lv} 才能解鎖${ROLES[k].name}`);return}
@@ -477,8 +480,9 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest('#pages,.mBody,.t
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
 /* ================= 啟動 ================= */
-STREAMERS.forEach(st=>EXP.concat(['av']).forEach(e=>{const i=new Image();i.src=`assets/${st.id}_${e}.webp`}));
-['car','jet','heli','cruise','rocket','castle','carriage','airship','carnival'].forEach(k=>{const i=new Image();i.src=`assets/g_${k}.webp`});
+// 優先預載當前與相鄰主播，其餘分批背景預載，加快手機首屏載入
+[0,1,-1].forEach(o=>{const st=STREAMERS[(S.cur+o+N)%N];(o===0?EXP.concat(['av']):['idle','av']).forEach(e=>{const i=new Image();i.src=`assets/${st.id}_${e}.webp`})});
+setTimeout(()=>{STREAMERS.forEach((st,idx)=>setTimeout(()=>EXP.concat(['av']).forEach(e=>{const i=new Image();i.src=`assets/${st.id}_${e}.webp`}),idx*180));['car','jet','heli','cruise','rocket','castle','carriage','airship','carnival'].forEach((k,idx)=>setTimeout(()=>{const i=new Image();i.src=`assets/g_${k}.webp`},1200+idx*150))},1500);
 initSessions();buildFeed();hud();badge();setInterval(tick,1000);
 $('#welAvs').innerHTML=STREAMERS.map(s=>`<img src="assets/${s.id}_av.webp">`).join('');
 function start(){started=true;$('#mWelcome').classList.remove('show');$('#mask').classList.remove('show');ac();
